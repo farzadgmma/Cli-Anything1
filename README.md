@@ -1,82 +1,57 @@
 # FARZAD AI BRIDGE
 
-**Local-first MCP control plane for Windows + Linux Production operations.**
+**Local-first MCP control plane for Windows and Linux Production operations.**
 
-این مخزن برای ساخت یک Bridge واقعی میان ChatGPT/Agent و سیستم Windows شما طراحی شده است. Bridge روی دستگاه شما اجرا می‌شود، اطلاعات SSH را محلی نگه می‌دارد و فقط ابزارهای مشخص‌شده را از طریق MCP منتشر می‌کند.
+FARZAD AI BRIDGE is the planned secure bridge between ChatGPT/other agents, the owner's Windows workstation, and approved Linux Production systems. It keeps SSH private keys and service credentials on the owner's machine and exposes only explicitly registered, policy-checked tools through MCP.
 
-> **وضعیت نسخه:** 0.2.0 — اجرای محلی و ابزارهای محدود Read-only پیاده‌سازی شده‌اند. اتصال نهایی به ChatGPT از طریق OpenAI Secure MCP Tunnel، ثبت و نگهداری امن کلیدها، پنل تأیید انسانی، ابزارهای Write/Deploy و آزمون End-to-End هنوز Gateهای توسعه‌اند. این مخزن را با یک اتصال فعال به Production اشتباه نگیرید.
+## Project master specification
 
-## شروع سریع
+The complete Persian project contract is in the repository root:
 
-راهنمای کامل فارسی را از اینجا شروع کنید:
+**[PROJECT-REQUIREMENTS-AND-TARGET.md](./PROJECT-REQUIREMENTS-AND-TARGET.md)**
 
-- [`docs/START-HERE-FA.md`](docs/START-HERE-FA.md) — نصب، تنظیمات، راه‌اندازی، اتصال و استفاده گام‌به‌گام.
-- [`docs/GITHUB-PUBLIC-REPO-FA.md`](docs/GITHUB-PUBLIC-REPO-FA.md) — انتشار عمومی مخزن.
-- [`docs/SECURE-MCP-TUNNEL-FA.md`](docs/SECURE-MCP-TUNNEL-FA.md) — اتصال خصوصی به ChatGPT از طریق OpenAI Secure MCP Tunnel.
-- [`docs/CLI-ANYTHING-INTEGRATION-FA.md`](docs/CLI-ANYTHING-INTEGRATION-FA.md) — جایگاه CLI-Anything و روش ادغام.
-- [`tasks/00-TASK-INDEX.md`](tasks/00-TASK-INDEX.md) — نقشه تسک‌ها و وابستگی‌ها.
+It defines the product goal, target architecture, transport boundaries, Windows and Production adapters, tool catalog, CLI-Anything integration, threat model, risk tiers, approval requirements, task roadmap FAB-001 through FAB-016, test strategy, release gates, and final Definition of Done.
 
-## Design principles
+## Target architecture
 
-- Deny-by-default and read-only by default.
-- No general-purpose shell execution tool.
-- No production write/deploy capability in this release.
-- SSH keys, tunnel runtime keys and API credentials stay outside the repository.
-- SSH host-key verification is mandatory.
-- Bounded inputs, timeouts, output limits and audit metadata.
-- Human approval must be implemented locally before write/deploy tools are introduced.
+`ChatGPT / Agent → authenticated MCP session → FARZAD AI BRIDGE on Windows → Local adapters and/or restricted SSH adapter → Production`
 
-## Current tool inventory
+For cloud-hosted ChatGPT, local stdio alone is not enough. The preferred path is the officially supported OpenAI Secure MCP Tunnel, after checking current platform, operating-system, and workspace eligibility. Do not expose SSH or an unauthenticated MCP listener to the public internet.
 
-- `bridge_health`
-- `local_system_info`
-- `local_git_status` (configured workspace roots only)
-- `production_host_status` (disabled until configured)
-- `production_docker_ps` (disabled until configured)
-- `production_service_status` (exact service allowlist)
-- `production_log_tail` (exact service allowlist, bounded)
+## Security invariants
 
-## Quick start
-
-PowerShell 7 is recommended; Windows PowerShell 5.1 may work for the setup scripts.
-
-```powershell
-# 1) Install dependencies and create a private config template
-.\scripts\install.ps1
-
-# 2) Configure private settings in:
-notepad "$env:LOCALAPPDATA\FarzadAIBridge\bridge.toml"
-
-# 3) Run tests
-.\scripts\test.ps1
-
-# 4) Start the stdio MCP server
-.\scripts\run.ps1
-```
-
-Do not put actual credentials in `config/bridge.example.toml` or any tracked file.
-
-## Public repository setup
-
-This repository is intended to be public. The local publishing script creates `farzadgmma/Cli-Anything1` as a **public** repository using GitHub CLI after checking the authenticated GitHub owner and scanning files for common secret patterns:
-
-```powershell
-gh auth login
-.\scripts\publish-public.ps1 -ConfirmPublic
-```
-
-Read [`docs/GITHUB-PUBLIC-REPO-FA.md`](docs/GITHUB-PUBLIC-REPO-FA.md) first. The publishing script deliberately aborts if a repository with that name already exists or if the GitHub account is not `farzadgmma`.
-
-## Production connection
-
-The known Production endpoint from the project context is `YOUR_PRODUCTION_HOST:YOUR_SSH_PORT`. Configure only the host, port, non-root SSH username, path to a private key, pinned `known_hosts` file and an exact service allowlist in the **private local config**. Never upload a private key or a tunnel runtime API key.
-
-See [`docs/START-HERE-FA.md`](docs/START-HERE-FA.md) before enabling Production access.
+- Deny by default; read-only access is the first operational milestone.
+- No general-purpose agent-controlled shell tool.
+- No SSH private key, password, API key, tunnel runtime key, database, production dump, or local audit log in this public repository.
+- SSH host-key verification must remain enabled.
+- Production write, restart, migration, delete, and deploy actions require a local human approval broker and separate owner authorization.
+- GitHub push/merge does not imply Production deployment permission.
+- All adapters need typed schemas, allowlists, timeouts, output limits, audit, and negative security tests.
 
 ## CLI-Anything
 
-CLI-Anything is complementary: it helps generate Agent-native CLIs for specific software/codebases. FARZAD AI BRIDGE remains the security boundary, MCP interface, policy and approval layer. See [`docs/CLI-ANYTHING-INTEGRATION-FA.md`](docs/CLI-ANYTHING-INTEGRATION-FA.md).
+CLI-Anything is complementary, not the security or connectivity layer. It can help create Agent-native CLIs for specific applications and codebases. FARZAD AI BRIDGE remains responsible for MCP exposure, identity, authorization, policy, approval, secrets, and audit. See the master specification for integration constraints.
+
+## Current repository contents and status
+
+This repository currently contains:
+- `PROJECT-REQUIREMENTS-AND-TARGET.md` — master product and engineering specification.
+- `README.md` — project entry point and security contract.
+
+The implementation starter package has been prepared separately as a local ZIP artifact. It is not yet checked into this repository as individual source files or a repository release asset. Do not infer that the source tree has been fully published, installed on Windows, connected to ChatGPT, or verified against Production.
+
+## Intended delivery milestones
+
+1. Local Windows installation and configuration.
+2. MCP stdio server and typed Tool Registry.
+3. Central Policy Engine, Secret Store, and structured audit.
+4. Restricted local tools and Production SSH read-only adapter.
+5. Secure ChatGPT connectivity through a supported Tunnel.
+6. Local Approval UI, session/authentication, and job runtime.
+7. Verified adapters for Docker, Nginx, SQLite, PM2/systemd, GitHub, Cloudflare, ArvanCloud, and CLI-Anything.
+8. Controlled write/deploy workflows with preflight, SHA binding, backup, health checks, and rollback.
+9. Windows, integration, security, staging, and release acceptance evidence.
 
 ## License
 
-No open-source license has been selected yet. Public visibility does not itself grant permission to reuse, redistribute or modify the code. Choose a license before inviting outside contributions.
+No open-source license has been selected. Public visibility alone does not grant reuse or redistribution rights.
